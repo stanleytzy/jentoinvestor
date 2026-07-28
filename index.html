@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JENTO — Investor Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FFF7EC;
+    --paper-deep:#FFEFD6;
+    --ink:#2B2140;
+    --ink-soft:#6E6289;
+    --coral:#FF6B6B;
+    --coral-deep:#E4514F;
+    --sunny:#FFC93C;
+    --sky:#57BFE6;
+    --mint:#6FD9A6;
+    --plum:#241B3D;
+    --plum-soft:#3D2C63;
+    --line:rgba(43,33,64,0.16);
+    --line-solid:#2B2140;
+    --shadow-off:4px 4px 0 var(--line-solid);
+    --shadow-off-sm:3px 3px 0 var(--line-solid);
+  }
+  html.night{
+    --paper:#241B3D;
+    --paper-deep:#3D2C63;
+    --ink:#F3ECFF;
+    --ink-soft:#B9A9DE;
+    --line:rgba(243,236,255,0.18);
+    --line-solid:#F3ECFF;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} }
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Nunito', sans-serif;
+    transition:background .5s ease, color .5s ease;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.display{ font-family:'Fredoka', sans-serif; margin:0; }
+  .mono{ font-family:'IBM Plex Mono', monospace; letter-spacing:0.08em; text-transform:uppercase; }
+  a{color:inherit;}
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 28px; }
+
+  /* ---------- ticker ---------- */
+  .ticker{ background:var(--ink); color:var(--sunny); font-size:12px; padding:8px 0; text-align:center; overflow:hidden; position:relative; height:34px; }
+  .ticker-inner{position:relative; height:16px;}
+  .ticker span{ position:absolute; left:0; right:0; opacity:0; transition:opacity .8s ease; font-family:'IBM Plex Mono',monospace; letter-spacing:0.06em;}
+  .ticker span.active{opacity:1;}
+
+  /* ---------- nav ---------- */
+  .topnav{ position:sticky; top:0; z-index:60; background:var(--paper); border-bottom:2px solid var(--line-solid); transition:background .5s ease; }
+  .topnav .wrap{ display:flex; align-items:center; justify-content:space-between; height:66px; }
+  .brand{ font-family:'Fredoka',sans-serif; font-weight:600; font-size:19px; display:flex; align-items:center; gap:8px; }
+  .brand .ghosticon{width:26px;height:26px;flex-shrink:0;}
+  .navlinks{display:flex; gap:22px; font-size:13px;}
+  .navlinks a{ text-decoration:none; color:var(--ink-soft); font-weight:700; padding:4px 2px; border-bottom:2px solid transparent; transition:color .2s ease, border-color .2s ease; }
+  .navlinks a:hover, .navlinks a:focus-visible{color:var(--ink); border-color:var(--coral);}
+  .navright{display:flex; align-items:center; gap:12px;}
+  .toggle{ display:flex; align-items:center; gap:7px; background:var(--paper-deep); border:2px solid var(--line-solid); border-radius:999px; padding:7px 13px; cursor:pointer; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.06em; color:var(--ink); box-shadow:var(--shadow-off-sm); transition:transform .12s ease, box-shadow .12s ease; }
+  .toggle:active{transform:translate(2px,2px); box-shadow:0 0 0 var(--line-solid);}
+  .toggle svg{width:13px;height:13px;}
+  .hamburger{display:none; background:none; border:none; cursor:pointer; padding:6px;}
+  .hamburger span{display:block; width:20px; height:2.5px; background:var(--ink); margin:4px 0; border-radius:2px;}
+  .mobilenav{ display:none; flex-direction:column; gap:2px; background:var(--paper); border-bottom:2px solid var(--line-solid); padding:6px 28px 16px; }
+  .mobilenav.open{display:flex;}
+  .mobilenav a{color:var(--ink-soft); text-decoration:none; padding:8px 0; font-size:14px; font-weight:700; border-bottom:1px solid var(--line);}
+  @media (max-width:780px){ .navlinks{display:none;} .hamburger{display:block;} }
+
+  section{padding:88px 0; position:relative; scroll-margin-top:86px;}
+  .navlinks a.active{color:var(--ink); border-color:var(--coral);}
+  .mobilenav a.active{color:var(--ink); border-color:var(--coral);}
+  .eyebrow{ font-size:11px; color:var(--coral); margin-bottom:14px; font-weight:700; }
+  .section-head{max-width:660px; margin-bottom:44px;}
+  .section-head h2{font-size:clamp(26px,3.6vw,40px); font-weight:600; line-height:1.15;}
+  .section-head p{color:var(--ink-soft); margin-top:14px; font-size:15.5px; line-height:1.6; font-weight:600;}
+  .alt-bg{background:var(--paper-deep);}
+
+  /* ---------- sticker card system ---------- */
+  .sticker{
+    background:var(--paper); border:2px solid var(--line-solid); border-radius:20px;
+    box-shadow:var(--shadow-off); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .sticker.hoverable:hover{ transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--line-solid); }
+
+  .editable{ border-bottom:2px dashed var(--coral); color:var(--ink-soft); padding:0 2px; cursor:text; outline:none; border-radius:2px; font-weight:700; }
+  .editable:hover{background:rgba(255,107,107,0.10);}
+  .editable:focus{background:rgba(255,107,107,0.16); color:var(--ink);}
+
+  /* ---------- hero ---------- */
+  .hero{padding:64px 0 80px;}
+  .hero .wrap{ display:grid; grid-template-columns:1.05fr 0.95fr; gap:52px; align-items:center; }
+  @media (max-width:900px){ .hero .wrap{grid-template-columns:1fr; gap:44px;} }
+  .hero h1{ font-size:clamp(38px,5.8vw,66px); line-height:1.02; font-weight:600; }
+  .hero .sub{ margin-top:20px; font-size:16.5px; line-height:1.65; color:var(--ink-soft); max-width:500px; font-weight:700; }
+  .cta-row{display:flex; gap:14px; margin-top:30px; flex-wrap:wrap; align-items:center;}
+  .btn{ font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.05em; text-transform:uppercase; text-decoration:none; padding:14px 22px; border-radius:10px; font-weight:600; display:inline-flex; align-items:center; gap:8px; border:2px solid var(--line-solid); box-shadow:var(--shadow-off-sm); transition:transform .12s ease, box-shadow .12s ease; }
+  .btn:active{transform:translate(3px,3px); box-shadow:0 0 0 var(--line-solid);}
+  .btn.primary{background:var(--coral); color:#fff;}
+  .btn.ghost{background:var(--paper);}
+  .statline{ margin-top:26px; display:flex; align-items:center; gap:10px; font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--ink-soft); }
+  .statline .num{font-size:22px; font-weight:700; color:var(--coral); font-family:'Fredoka',sans-serif;}
+
+  .heroghost-wrap{display:flex; justify-content:center;}
+  .heroghost{width:min(220px,60%);}
+
+  /* flip card */
+  .flip-wrap{perspective:1400px; width:100%; max-width:320px; margin:26px auto 0;}
+  .flip-hint{ text-align:center; font-size:11px; color:var(--ink-soft); margin-top:14px; font-family:'IBM Plex Mono', monospace; letter-spacing:0.06em; font-weight:700;}
+  .flip-card{ position:relative; width:100%; aspect-ratio:3/4; transform-style:preserve-3d; transition:transform .8s cubic-bezier(.34,1.56,.64,1); cursor:pointer; }
+  .flip-card.flipped{transform:rotateY(180deg);}
+  .flip-face{ position:absolute; inset:0; backface-visibility:hidden; border-radius:22px; padding:24px; display:flex; flex-direction:column; justify-content:space-between; border:2px solid var(--line-solid); box-shadow:var(--shadow-off); }
+  .flip-face.front{ background:var(--sky); color:var(--ink); }
+  .flip-face.back{ background:var(--plum-soft); color:#F3ECFF; transform:rotateY(180deg); }
+  .flip-face .tag{font-size:11px; font-family:'IBM Plex Mono', monospace; letter-spacing:0.08em; font-weight:700;}
+  .flip-face .big{font-family:'Fredoka',sans-serif; font-size:24px; font-weight:600; line-height:1.15;}
+  .flip-face .small{font-size:12.5px; opacity:0.85; line-height:1.5; font-weight:700;}
+  .flip-face .ghostmini{width:56px;height:56px;}
+
+  /* ---------- problem quote ---------- */
+  .quote-card{ background:var(--plum); color:#F3ECFF; border:2px solid var(--line-solid); border-radius:24px; padding:52px clamp(24px,6vw,68px); box-shadow:var(--shadow-off); display:flex; gap:28px; align-items:flex-start; flex-wrap:wrap;}
+  .quote-card .textcol{flex:1; min-width:240px;}
+  .quote-card .eyebrow{color:#C9B8F2;}
+  .quote-card blockquote{ margin:0; font-family:'Fredoka',sans-serif; font-weight:600; font-size:clamp(22px,3.4vw,34px); line-height:1.28; }
+  .quote-card p{margin-top:18px; color:#C9B8F2; max-width:600px; line-height:1.65; font-size:15px; font-weight:600;}
+  .quote-card .ghostside{width:78px; flex-shrink:0;}
+  .samebubble{ margin-top:14px; display:inline-block; background:var(--sunny); color:var(--ink); font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:700; padding:6px 12px; border-radius:999px; border:2px solid var(--line-solid); }
+
+  /* ---------- chips ---------- */
+  .chiprow{display:flex; flex-wrap:wrap; gap:10px; margin-top:26px;}
+  .chip{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.03em; font-weight:600; padding:9px 15px; border-radius:999px; border:2px solid var(--line-solid); background:var(--paper-deep); color:var(--ink-soft); }
+  .chip.on{background:var(--mint); color:var(--ink); border-color:var(--line-solid);}
+
+  /* ---------- solution ---------- */
+  .solution-grid{display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center;}
+  @media (max-width:900px){.solution-grid{grid-template-columns:1fr;}}
+
+  /* ---------- market ---------- */
+  .market-grid{display:grid; grid-template-columns:0.9fr 1.1fr; gap:56px; align-items:center;}
+  @media (max-width:900px){.market-grid{grid-template-columns:1fr;}}
+  .rings{position:relative; width:100%; max-width:340px; aspect-ratio:1; margin:0 auto;}
+  .ring-label{position:absolute; text-align:center; font-family:'IBM Plex Mono',monospace; font-weight:700;}
+  .market-list{display:flex; flex-direction:column; gap:18px;}
+  .market-item{ display:flex; gap:16px; align-items:flex-start; padding:18px 20px; }
+  .market-item .swatch{width:16px; height:16px; border-radius:5px; margin-top:4px; flex-shrink:0; border:2px solid var(--line-solid);}
+  .market-item h3{font-size:15px; font-weight:600;}
+  .market-item .figure{font-family:'Fredoka', sans-serif; font-size:22px; margin-top:6px; display:block; color:var(--coral); font-weight:600;}
+  .market-item p{margin:6px 0 0; font-size:13.5px; color:var(--ink-soft); line-height:1.5; font-weight:700;}
+
+  /* ---------- card grid ---------- */
+  .card-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:18px;}
+  @media (max-width:920px){.card-grid{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:520px){.card-grid{grid-template-columns:1fr;}}
+  .card-grid.cols-3{grid-template-columns:repeat(3,1fr);}
+  @media (max-width:820px){.card-grid.cols-3{grid-template-columns:1fr;}}
+  .mini-card{padding:24px 22px;}
+  .mini-card .num{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--coral); margin-bottom:10px; font-weight:700;}
+  .mini-card h3{font-size:15.5px; font-weight:600; margin-bottom:8px;}
+  .mini-card p{font-size:13.5px; color:var(--ink-soft); line-height:1.55; margin:0; font-weight:700;}
+  .mini-card.highlight{background:var(--coral); color:#fff;}
+  .mini-card.highlight h3, .mini-card.highlight .num{color:#fff;}
+  .mini-card.highlight p{color:#FFE3E3;}
+
+  /* competition callout */
+  .differ-card{margin-top:24px; padding:30px clamp(22px,4vw,44px); display:flex; gap:20px; align-items:flex-start; flex-wrap:wrap;}
+  .differ-card .ghostmid{width:60px; flex-shrink:0;}
+  .differ-card p{margin:0; font-size:14.5px; line-height:1.65; color:var(--ink-soft); font-weight:700; max-width:none;}
+
+  /* ---------- flow ---------- */
+  .flow{display:flex; align-items:stretch; gap:0; overflow-x:auto; padding-bottom:6px;}
+  .flow-node{ flex:1; min-width:150px; padding:20px 16px; text-align:center; position:relative; }
+  .flow-node .n{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--coral); margin-bottom:8px; font-weight:700;}
+  .flow-node h4{font-size:13.5px; font-weight:600; margin:0;}
+  .flow-arrow{display:flex; align-items:center; justify-content:center; width:34px; color:var(--ink-soft); flex-shrink:0; font-size:20px;}
+  @media (max-width:700px){ .flow{flex-direction:column;} .flow-arrow{transform:rotate(90deg); width:100%; height:24px;} }
+
+  /* ---------- stat grid ---------- */
+  .stat-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:2px; background:var(--line-solid); border:2px solid var(--line-solid); border-radius:20px; overflow:hidden;}
+  @media (max-width:820px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+  .stat{background:var(--paper); padding:26px 22px;}
+  .stat .label{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); margin-bottom:10px; font-weight:700;}
+  .stat .value{font-family:'Fredoka',sans-serif; font-size:24px; font-weight:600; color:var(--coral);}
+
+  /* ---------- ask ---------- */
+  .ask-band{background:var(--plum); color:#F3ECFF; border:2px solid var(--line-solid); border-radius:26px; padding:clamp(36px,6vw,72px); box-shadow:var(--shadow-off);}
+  .ask-band .eyebrow{color:var(--sunny);}
+  .ask-top{display:grid; grid-template-columns:1fr 1fr; gap:44px; align-items:center;}
+  @media (max-width:880px){.ask-top{grid-template-columns:1fr;}}
+  .ask-figure{ font-family:'Fredoka',sans-serif; font-weight:600; font-size:clamp(46px,7vw,80px); line-height:1; cursor:pointer; user-select:none; display:inline-block; }
+  .ask-figure:hover{color:var(--sunny);}
+  .ask-hint{font-size:11px; color:#C9B8F2; margin-top:8px; font-family:'IBM Plex Mono',monospace;}
+  .ask-band .ask-copy{color:#D9CBF5; margin-top:16px; font-size:15px; line-height:1.65; max-width:480px; font-weight:600;}
+  .use-bars{display:flex; flex-direction:column; gap:14px;}
+  .use-bar-row{display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px; font-family:'IBM Plex Mono',monospace; font-weight:700;}
+  .use-bar-track{height:10px; border-radius:999px; background:rgba(243,236,255,0.16); overflow:hidden; border:1px solid rgba(243,236,255,0.2);}
+  .use-bar-fill{height:100%; background:var(--sunny); border-radius:999px;}
+  .milestones{margin-top:44px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  @media (max-width:780px){.milestones{grid-template-columns:1fr;}}
+  .milestone{border:2px solid rgba(243,236,255,0.25); border-radius:14px; padding:18px 20px;}
+  .milestone .m{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--sunny); margin-bottom:8px; font-weight:700;}
+  .milestone p{margin:0; font-size:13.5px; line-height:1.5; color:#F3ECFF; font-weight:600;}
+  .ask-cta-row{ margin-top:40px; padding-top:32px; border-top:2px solid rgba(243,236,255,0.2); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; }
+
+  /* confetti */
+  .confetti-piece{position:fixed; width:8px; height:8px; border-radius:2px; pointer-events:none; z-index:200; top:0; left:0;}
+
+  /* ---------- vision ---------- */
+  .vision{text-align:center; padding:120px 0;}
+  .vision .wrap{max-width:820px;}
+  .vision .kicker{font-size:13px; color:var(--ink-soft); margin-bottom:18px; font-weight:700;}
+  .vision h2{font-family:'Fredoka',sans-serif; font-weight:600; font-size:clamp(24px,3.6vw,36px); line-height:1.4;}
+  .vision .statement{margin-top:24px; font-size:15.5px; color:var(--ink-soft); line-height:1.7; font-weight:700;}
+  .visionghost{width:80px; margin:0 auto 22px;}
+
+  /* ---------- footer ---------- */
+  footer{background:var(--ink); color:#F3ECFF; padding:60px 0 30px;}
+  .foot-grid{display:grid; grid-template-columns:1.2fr 1.4fr 1fr; gap:48px;}
+  @media (max-width:860px){.foot-grid{grid-template-columns:1fr; gap:36px;}}
+  footer h4{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.08em; color:#C9B8F2; margin-bottom:16px;}
+  footer p, footer li{font-size:13.5px; line-height:1.6; color:#F3ECFF; margin:0; font-weight:600;}
+  footer .about{color:#C9B8F2; max-width:340px;}
+  .frame-table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  .frame-table td{padding:8px 0; border-bottom:1px solid rgba(243,236,255,0.16); vertical-align:top;}
+  .frame-table td:first-child{color:#fff; font-weight:700; width:90px;}
+  .frame-table td:last-child{color:#C9B8F2;}
+  .foot-bottom{ margin-top:44px; padding-top:18px; border-top:1px solid rgba(243,236,255,0.16); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:11px; color:#C9B8F2; font-family:'IBM Plex Mono',monospace; }
+  .foot-sign{margin-top:18px; font-size:12.5px; color:#C9B8F2; font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- persistent buddy ---------- */
+  .buddy{
+    position:fixed; right:22px; bottom:22px; width:66px; height:66px; z-index:80;
+    cursor:pointer; filter:drop-shadow(3px 3px 0 rgba(43,33,64,0.25));
+    transition:transform .25s cubic-bezier(.34,1.56,.64,1);
+  }
+  .buddy:hover{transform:scale(1.08) rotate(-4deg);}
+  .buddy:active{transform:scale(0.94);}
+  .buddy-bubble{
+    position:fixed; right:22px; bottom:96px; z-index:81; max-width:200px;
+    background:var(--paper); border:2px solid var(--line-solid); border-radius:14px;
+    padding:10px 14px; font-size:12.5px; font-weight:700; box-shadow:var(--shadow-off-sm);
+    opacity:0; transform:translateY(6px); transition:opacity .25s ease, transform .25s ease; pointer-events:none;
+  }
+  .buddy-bubble.show{opacity:1; transform:translateY(0);}
+  @media (max-width:600px){ .buddy{width:52px; height:52px; right:14px; bottom:14px;} .buddy-bubble{right:14px; bottom:74px; max-width:160px;} }
+
+  .zzz{font-family:'Fredoka',sans-serif; font-weight:600;}
+
+  @keyframes floatz{ 0%{opacity:0; transform:translateY(0);} 20%{opacity:1;} 100%{opacity:0; transform:translateY(-14px);} }
+  @keyframes confettifall{ to{ transform:translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity:0; } }
+
+  @media (prefers-reduced-motion: reduce){
+    .flip-card, .sticker, .btn, .toggle, .buddy{transition:none !important;}
+  }
+
+  @media print{
+    .topnav, .ticker, .toggle, .hamburger, .cta-row, .flip-hint, .buddy, .buddy-bubble{display:none !important;}
+    section{padding:36px 0;}
+    body{background:#fff; color:#111;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="ticker">
+    <div class="wrap">
+      <div class="ticker-inner">
+        <span class="active">UGH, CORNERS. WE FIXED IT.</span>
+        <span>70% FASTER BED-MAKING (WE TIMED IT)</span>
+        <span>SEED ROUND OPEN — COME PLAY</span>
+      </div>
+    </div>
+  </div>
+
+  <nav class="topnav">
+    <div class="wrap">
+      <div class="brand"><span class="ghosticon" id="navGhost"></span>JENTO</div>
+      <div class="navlinks">
+        <a href="#problem">Problem</a>
+        <a href="#solution">Solution</a>
+        <a href="#market">Market</a>
+        <a href="#competition">Competition</a>
+        <a href="#model">Model</a>
+        <a href="#traction">Traction</a>
+        <a href="#ask">The Ask</a>
+        <a href="#team">Team</a>
+      </div>
+      <div class="navright">
+        <button class="toggle" id="themeToggle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <span id="toggleLabel">Day</span>
+        </button>
+        <button class="hamburger" id="hamburger" aria-label="Open navigation menu"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+    <div class="mobilenav" id="mobileNav">
+      <a href="#problem">Problem</a>
+      <a href="#solution">Solution</a>
+      <a href="#market">Market</a>
+      <a href="#competition">Competition</a>
+      <a href="#model">Business Model</a>
+      <a href="#traction">Traction</a>
+      <a href="#ask">The Ask</a>
+      <a href="#team">Team</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow mono">Investor Overview — Jento</div>
+        <h1>One bedsheet.<br>Two vibes.</h1>
+        <p class="sub">Meet the bedsheet that snaps in, zips shut, and flips its whole personality depending on your mood. Bed-making time: under 30 seconds. Corner-wrestling: zero.</p>
+        <div class="cta-row">
+          <a href="#ask" class="btn primary">View The Ask →</a>
+          <a href="#traction" class="btn ghost">See Traction</a>
+        </div>
+        <div class="statline"><span class="num count-up" data-target="70" data-suffix="%">0%</span> faster bed-making, self-timed against a standard fitted sheet</div>
+      </div>
+      <div>
+        <div class="heroghost-wrap"><div class="heroghost" id="heroGhost"></div></div>
+        <div class="flip-wrap">
+          <div class="flip-card" id="flipCard">
+            <div class="flip-face front">
+              <div class="tag">DAY MODE</div>
+              <div class="ghostmini" id="ghostFront"></div>
+              <div>
+                <div class="big">Wide Awake</div>
+                <div class="small">Classic weave, magnetic corners locked flush.</div>
+              </div>
+            </div>
+            <div class="flip-face back">
+              <div class="tag">NIGHT MODE</div>
+              <div class="ghostmini" id="ghostBack"></div>
+              <div>
+                <div class="big">Lights Out</div>
+                <div class="small">Reverse face, zip-sealed, zero fuss.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flip-hint">↻ click to flip — one sheet, two moods</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section id="problem" data-mood="concerned">
+    <div class="wrap">
+      <div class="quote-card">
+        <div class="ghostside" id="ghostProblem"></div>
+        <div class="textcol">
+          <div class="eyebrow mono">The Problem (Ugh)</div>
+          <blockquote>"Changing bedsheets is one of the most frustrating household chores."</blockquote>
+          <p>Millions of people struggle with lifting mattresses, aligning corners, and making beds properly — a small daily friction nobody has meaningfully redesigned in decades. It's universal, it's recurring, and today it's solved with nothing more than fitted elastic.</p>
+          <span class="samebubble">same. — every ghost, probably</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOLUTION -->
+  <section class="alt-bg" id="solution" data-mood="excited">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">The Fix</div>
+        <h2>Magnetic. Zip-assisted. Reversible.</h2>
+        <p>Each mechanism exists on its own somewhere in the market. Nobody has bundled all three into one sheet — until now. Concealed magnetic corners snap flush in seconds, a zip-assisted seam locks the reversible face in place, and one product gives every bed two completely different moods.</p>
+      </div>
+      <div class="solution-grid">
+        <div>
+          <div class="chiprow">
+            <span class="chip on">Magnetic Corner Lock</span>
+            <span class="chip on">Zip-Assisted Fit</span>
+            <span class="chip on">Reversible 2-in-1</span>
+            <span class="chip">Under 30 Seconds To Make</span>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:center;">
+          <div class="ghostmini" id="ghostSolution" style="width:120px;height:120px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARKET -->
+  <section id="market" data-mood="happy">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">The Numbers</div>
+        <h2>A large, underserved category</h2>
+        <p>The global bedding market is enormous, largely undifferentiated, and ready for a sheet with a little more personality.</p>
+      </div>
+      <div class="market-grid">
+        <div class="rings">
+          <svg viewBox="0 0 320 320" width="100%" height="100%">
+            <circle cx="160" cy="160" r="150" fill="var(--paper-deep)" stroke="var(--line-solid)" stroke-width="2"/>
+            <circle cx="160" cy="160" r="102" fill="var(--sky)" opacity="0.55"/>
+            <circle cx="160" cy="160" r="54" fill="var(--coral)"/>
+          </svg>
+          <div class="ring-label" style="top:6%; left:50%; transform:translateX(-50%); color:var(--ink-soft); font-size:11px;">TAM</div>
+          <div class="ring-label" style="top:22%; left:50%; transform:translateX(-50%); color:var(--ink); font-size:11px;">SAM</div>
+          <div class="ring-label" style="top:47%; left:50%; transform:translate(-50%,-50%); color:#fff; font-size:11px;">SOM</div>
+        </div>
+        <div class="market-list">
+          <div class="market-item sticker">
+            <span class="swatch" style="background:var(--paper-deep);"></span>
+            <div>
+              <h3>TAM — Total Addressable Market</h3>
+              <span class="figure">US$<span class="count-up" data-target="153.1" data-decimals="1">0</span>B <span style="font-size:11px; font-weight:700; color:var(--ink-soft);">global bedding, 2026</span></span>
+              <p>Growing to US$205.1B by 2031 at a 6.0% CAGR. Everyone who buys bedsheets, worldwide.</p>
+            </div>
+          </div>
+          <div class="market-item sticker">
+            <span class="swatch" style="background:var(--sky);"></span>
+            <div>
+              <h3>SAM — Serviceable Available Market</h3>
+              <span class="figure">US$<span class="count-up" data-target="3.41" data-decimals="2">0</span>B <span style="font-size:11px; font-weight:700; color:var(--ink-soft);">global luxury bedding, 2026</span></span>
+              <p>Growing to US$4.68B by 2034. Buyers who already pay a premium for sleep quality and home aesthetics.</p>
+            </div>
+          </div>
+          <div class="market-item sticker">
+            <span class="swatch" style="background:var(--coral);"></span>
+            <div>
+              <h3>SOM — Serviceable Obtainable Market</h3>
+              <span class="figure">US$<span class="count-up" data-target="103" data-decimals="0">0</span>M <span style="font-size:11px; font-weight:700; color:var(--ink-soft);">Singapore bedding, 2024</span></span>
+              <p>Growing to US$128.1M by 2028 (5.6% CAGR). Our beachhead before Southeast Asia expansion.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPETITIVE LANDSCAPE -->
+  <section id="competition" data-mood="surprised">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">Competition (We Snooped)</div>
+        <h2>Yeah, we checked. Here's who's already in the pool.</h2>
+        <p>Every mechanism Jento uses exists somewhere already. We're not claiming to have invented any of them — we're claiming nobody has bundled all three into one sheet, built for Southeast Asia.</p>
+      </div>
+      <div class="card-grid cols-3">
+        <div class="mini-card sticker hoverable">
+          <div class="num">US MARKET</div>
+          <h3>QuickZip Sheet Company</h3>
+          <p>Patented two-piece zip-on fitted sheet — a base stays on the mattress, the top zips off for changes. Solves the "wrestling with corners" problem, but no magnetics and no reversible face.</p>
+        </div>
+        <div class="mini-card sticker hoverable">
+          <div class="num">US PATENT · 2023</div>
+          <h3>Magnetic + Zippered Bedding</h3>
+          <p>US 11,825,951 already covers a fitted sheet with zippers and magnets that align a duvet inside its cover. We'll need freedom-to-operate review before claiming this mechanism as IP.</p>
+        </div>
+        <div class="mini-card sticker hoverable">
+          <div class="num">COMMODITY</div>
+          <h3>Reversible Duvet Covers</h3>
+          <p>Hidden-zip, two-sided duvet covers are already sold by Cariloha, Wayfair, Bedsure, Linens &amp; Hutch, and dozens of independent sellers. "Reversible" alone isn't a differentiator.</p>
+        </div>
+      </div>
+      <div class="differ-card sticker">
+        <div class="ghostmid" id="ghostCompetition"></div>
+        <div>
+          <div class="eyebrow mono" style="margin-bottom:8px;">Where We Actually Differ</div>
+          <p>Bundling all three mechanisms into a single SKU — nobody else does this. Southeast Asia-first — QuickZip and the 2023 patent are both US-centric; no integrated competitor is building for APAC's climate, sizing, or retail and hotel distribution networks yet. That's the honest moat: regional first-mover and execution, not mechanism novelty.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY NOW -->
+  <section class="alt-bg" data-mood="happy">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">Why Now</div>
+        <h2>The timing lines up</h2>
+      </div>
+      <div class="card-grid">
+        <div class="mini-card sticker hoverable"><div class="num">01</div><h3>E-Commerce</h3><p>Global brands can now launch direct-to-consumer from day one, no retail gatekeepers required.</p></div>
+        <div class="mini-card sticker hoverable"><div class="num">02</div><h3>Home Aesthetics</h3><p>Consumers are spending more than ever on how their homes look and feel.</p></div>
+        <div class="mini-card sticker hoverable"><div class="num">03</div><h3>Social Media</h3><p>Home-lifestyle content drives fast, low-cost category discovery and trend velocity.</p></div>
+        <div class="mini-card sticker hoverable"><div class="num">04</div><h3>Manufacturing</h3><p>New fabrication techniques make a magnetic and zip-assisted mechanism commercially viable for the first time.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUSINESS MODEL -->
+  <section id="model" data-mood="happy">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">Business Model</div>
+        <h2>From first purchase to lifetime customer</h2>
+        <p>Every customer enters through one product and stays for a growing set of reasons to come back.</p>
+      </div>
+      <div class="flow">
+        <div class="flow-node sticker"><div class="n">01</div><h4>Initial Purchase</h4></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node sticker"><div class="n">02</div><h4>Replacement Sheets</h4></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node sticker"><div class="n">03</div><h4>Seasonal Collections</h4></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node sticker"><div class="n">04</div><h4>Accessories</h4></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node sticker"><div class="n">05</div><h4>Lifetime Customer</h4></div>
+      </div>
+      <div class="chiprow">
+        <span class="chip">Direct-to-Consumer</span>
+        <span class="chip">Amazon</span>
+        <span class="chip">Retail Partnerships</span>
+        <span class="chip">Hotel Partnerships</span>
+        <span class="chip">Subscription Replacement Sets</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOAT -->
+  <section class="alt-bg" data-mood="excited">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">Competitive Advantage</div>
+        <h2>Why this doesn't get copied easily</h2>
+      </div>
+      <div class="card-grid cols-3">
+        <div class="mini-card sticker hoverable highlight"><div class="num">MOAT</div><h3>Southeast Asia First-Mover</h3><p>The closest prior art — QuickZip and the 2023 US magnetic/zip patent — are both built for the US market. Nobody is building this integrated system for APAC's climate, sizing, and retail networks.</p></div>
+        <div class="mini-card sticker hoverable"><div class="num">MOAT</div><h3>Bundled System</h3><p>Competitors solve one problem each — zip, or reversible, or magnetic. Jento is first to combine all three into a single SKU.</p></div>
+        <div class="mini-card sticker hoverable"><div class="num">MOAT</div><h3>Supply Chain</h3><p>Manufacturing relationships built specifically around the mechanism.</p></div>
+        <div class="mini-card sticker hoverable"><div class="num">MOAT</div><h3>Manufacturing Know-How</h3><p>Hard-won production knowledge that's slow for others to replicate.</p></div>
+        <div class="mini-card sticker hoverable"><div class="num">MOAT</div><h3>Community</h3><p>An early, engaged customer base that compounds word-of-mouth.</p></div>
+        <div class="mini-card sticker hoverable"><div class="num">MOAT</div><h3>Exclusive Partnerships</h3><p>First-mover relationships with retailers and hospitality partners.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRACTION -->
+  <section id="traction" data-mood="happy">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">Traction</div>
+        <h2>Evidence, not just projections</h2>
+        <p>Numbers below are placeholders — replace with your latest figures before sharing this deck.</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><div class="label">Revenue To Date</div><div class="value editable" contenteditable="true" spellcheck="false">add figure</div></div>
+        <div class="stat"><div class="label">Waitlist Signups</div><div class="value editable" contenteditable="true" spellcheck="false">add figure</div></div>
+        <div class="stat"><div class="label">Repeat Purchase Rate</div><div class="value editable" contenteditable="true" spellcheck="false">add figure</div></div>
+        <div class="stat"><div class="label">Pre-Order / Kickstarter</div><div class="value editable" contenteditable="true" spellcheck="false">add figure</div></div>
+      </div>
+      <div class="chiprow">
+        <span class="chip">Customer Testimonials</span>
+        <span class="chip">Manufacturing Agreements</span>
+        <span class="chip">Influencer Partnerships</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- GTM -->
+  <section class="alt-bg" data-mood="happy">
+    <div class="wrap">
+      <div class="section-head"><div class="eyebrow mono">Go-To-Market</div><h2>How customers find Jento</h2></div>
+      <div class="chiprow">
+        <span class="chip on">TikTok</span><span class="chip on">Instagram</span><span class="chip">Home Influencers</span>
+        <span class="chip">Interior Designers</span><span class="chip">Hotel Partnerships</span><span class="chip">Furniture Retailers</span>
+        <span class="chip">Pop-Up Stores</span><span class="chip">PR</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINANCIALS -->
+  <section data-mood="happy">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">Financials</div><h2>Know your numbers</h2>
+        <p>Placeholders below — drop in your real figures before this goes to investors.</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><div class="label">Gross Margin</div><div class="value editable" contenteditable="true" spellcheck="false">add %</div></div>
+        <div class="stat"><div class="label">CAC</div><div class="value editable" contenteditable="true" spellcheck="false">add $</div></div>
+        <div class="stat"><div class="label">LTV</div><div class="value editable" contenteditable="true" spellcheck="false">add $</div></div>
+        <div class="stat"><div class="label">AOV</div><div class="value editable" contenteditable="true" spellcheck="false">add $</div></div>
+        <div class="stat"><div class="label">Monthly Burn</div><div class="value editable" contenteditable="true" spellcheck="false">add $</div></div>
+        <div class="stat"><div class="label">Runway</div><div class="value editable" contenteditable="true" spellcheck="false">add months</div></div>
+        <div class="stat"><div class="label">Revenue Projection</div><div class="value editable" contenteditable="true" spellcheck="false">add figure</div></div>
+        <div class="stat"><div class="label">Break-Even</div><div class="value editable" contenteditable="true" spellcheck="false">add timeline</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section class="alt-bg" id="team" data-mood="happy">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow mono">Team</div><h2>Who's building this</h2>
+        <p>Investors invest in founders first. Replace the placeholders below with your actual team.</p>
+      </div>
+      <div class="card-grid cols-3">
+        <div class="mini-card sticker hoverable">
+          <div style="width:44px;height:44px;border-radius:50%;background:var(--coral);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-size:15px;margin-bottom:14px; border:2px solid var(--line-solid);">JT</div>
+          <h3 class="editable" contenteditable="true" spellcheck="false">Founder Name</h3>
+          <p class="editable" contenteditable="true" spellcheck="false">Role — one line on relevant expertise and why they're the right person for this.</p>
+        </div>
+        <div class="mini-card sticker hoverable">
+          <div style="width:44px;height:44px;border-radius:50%;background:var(--sky);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-size:15px;margin-bottom:14px; border:2px solid var(--line-solid);">CN</div>
+          <h3 class="editable" contenteditable="true" spellcheck="false">Co-Founder Name</h3>
+          <p class="editable" contenteditable="true" spellcheck="false">Role — one line on relevant expertise and why they're the right person for this.</p>
+        </div>
+        <div class="mini-card sticker hoverable">
+          <div style="width:44px;height:44px;border-radius:50%;background:var(--mint);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-size:15px;margin-bottom:14px; border:2px solid var(--line-solid);">AD</div>
+          <h3 class="editable" contenteditable="true" spellcheck="false">Advisor Name</h3>
+          <p class="editable" contenteditable="true" spellcheck="false">Role — one line on relevant expertise and why they're the right person for this.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE ASK -->
+  <section id="ask" data-mood="excited">
+    <div class="wrap">
+      <div class="ask-band">
+        <div class="eyebrow mono">The Ask</div>
+        <div class="ask-top">
+          <div>
+            <div class="ask-figure" id="askFigure">$650,000</div>
+            <div class="ask-hint">psst — click the number 🎉</div>
+            <p class="ask-copy">Seed raise — within the global pre-seed range (US$750K–1.5M) and Singapore's typical seed banding (S$1M–5M pre-money) for a first-time consumer hardware round. Funds tooling, a freedom-to-operate IP review given existing prior art, a first production run, and our first 3,000–5,000 customers over 12–18 months.</p>
+            <p style="font-size:11px; color:#C9B8F2; margin-top:14px; font-family:'IBM Plex Mono',monospace;">RAISE RANGE: EDIT IF YOUR DILIGENCE OR CAP TABLE TARGET DIFFERS — <span class="editable" contenteditable="true" spellcheck="false" style="border-color:var(--sunny); color:inherit;">$500,000–$750,000</span></p>
+          </div>
+          <div class="use-bars">
+            <div><div class="use-bar-row"><span>Manufacturing</span><span>45%</span></div><div class="use-bar-track"><div class="use-bar-fill" style="width:45%;"></div></div></div>
+            <div><div class="use-bar-row"><span>IP Review &amp; Legal</span><span>20%</span></div><div class="use-bar-track"><div class="use-bar-fill" style="width:20%;"></div></div></div>
+            <div><div class="use-bar-row"><span>Customer Acquisition</span><span>35%</span></div><div class="use-bar-track"><div class="use-bar-fill" style="width:35%;"></div></div></div>
+          </div>
+        </div>
+        <div class="milestones">
+          <div class="milestone"><div class="m">MONTH 1–6</div><p>Freedom-to-operate IP review, tooling finalized, first production run manufactured.</p></div>
+          <div class="milestone"><div class="m">MONTH 6–12</div><p>Singapore DTC launch — first 3,000–5,000 customers acquired.</p></div>
+          <div class="milestone"><div class="m">MONTH 12–18</div><p>Southeast Asia retail and hotel partnerships come online.</p></div>
+        </div>
+        <div class="ask-cta-row">
+          <div>
+            <div class="mono" style="font-size:11px; color:var(--sunny); margin-bottom:6px;">Ready to talk?</div>
+            <div style="font-family:'Fredoka',sans-serif; font-size:18px; font-weight:600;">Let's build this together.</div>
+          </div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <a class="btn primary" id="requestDeckBtn" href="mailto:founder@jento.co?subject=Interested%20in%20the%20Jento%20Seed%20Round&amp;body=Hi%20Stan%2C%0A%0AI%27d%20like%20to%20learn%20more%20about%20the%20Jento%20seed%20round.%0A%0A">📧 Request The Deck</a>
+            <a class="btn ghost" id="whatsappBtn" href="https://wa.me/6500000000?text=Hi%20Stan%2C%20I%27d%20like%20to%20chat%20about%20the%20Jento%20seed%20round." target="_blank" rel="noopener">💬 Chat on WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISION -->
+  <section class="vision" data-mood="sleepy">
+    <div class="wrap">
+      <div class="visionghost" id="ghostVision"></div>
+      <div class="kicker mono">Vision</div>
+      <h2>"Nike didn't just sell shoes — they built a global sports brand.<br>Dyson didn't just sell vacuums — they reinvented home appliances."</h2>
+      <p class="statement">We're not building another bedding company. We're redefining how people experience their beds — through innovative design, convenience, and premium aesthetics, one reversible sheet at a time.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <h4>Jento</h4>
+          <p class="about editable" contenteditable="true" spellcheck="false">One-line company description — add here.</p>
+        </div>
+        <div>
+          <h4>What Investors Are Really Asking</h4>
+          <table class="frame-table">
+            <tr><td>Team</td><td>Can these founders execute?</td></tr>
+            <tr><td>Market</td><td>Is the opportunity large enough?</td></tr>
+            <tr><td>Product</td><td>Does it solve a real problem better than alternatives?</td></tr>
+            <tr><td>Traction</td><td>Is there evidence customers want it?</td></tr>
+            <tr><td>Returns</td><td>Can this become a business worth 10–100× more?</td></tr>
+          </table>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <p class="editable" contenteditable="true" spellcheck="false">founder@jento.co — add contact</p>
+          <p class="editable" contenteditable="true" spellcheck="false">+65 0000 0000 — add number</p>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>JENTO — INVESTOR DASHBOARD</span>
+        <span>DASHED FIELDS ARE PLACEHOLDERS — EDIT DIRECTLY BEFORE SHARING</span>
+      </div>
+      <div class="foot-bottom" style="margin-top:8px; padding-top:0; border-top:none;">
+        <span style="max-width:720px;">MARKET, COMPETITOR &amp; FUNDING FIGURES SOURCED FROM PUBLIC RESEARCH (STATISTA, MORDOR INTELLIGENCE, FORTUNE BUSINESS INSIGHTS, USPTO, CARTA) AS OF JULY 2026 — VERIFY AND RE-CONFIRM BEFORE PRESENTING TO INVESTORS</span>
+      </div>
+      <div class="foot-sign">Made with 👻, too much coffee, and zero patience for wrinkled corners.</div>
+    </div>
+  </footer>
+
+  <!-- persistent buddy -->
+  <div class="buddy" id="buddy"></div>
+  <div class="buddy-bubble" id="buddyBubble"></div>
+
+<script>
+  /* ---------------- Ghost mascot generator ---------------- */
+  function ghostSVG(opts){
+    opts = opts || {};
+    var color = opts.color || 'var(--coral)';
+    var face = opts.face || 'happy';
+    var accessory = opts.accessory || null;
+    var body = '<path d="M50 6 C24 6 8 28 8 55 L8 90 C8 96 14 100 20 96 L24 93 C28 100 36 100 40 93 C44 100 52 100 56 93 C60 100 68 100 72 93 L76 96 C82 100 92 96 92 90 L92 55 C92 28 76 6 50 6 Z" fill="' + color + '" stroke="var(--line-solid)" stroke-width="3"/>';
+    var blush = '<ellipse cx="27" cy="60" rx="7" ry="4" fill="#fff" opacity="0.35"/><ellipse cx="73" cy="60" rx="7" ry="4" fill="#fff" opacity="0.35"/>';
+    var eyesGroup = '';
+    var mouth = '';
+    switch(face){
+      case 'sleepy':
+        eyesGroup = '<path d="M28 46 Q36 40 44 46" stroke="var(--line-solid)" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M56 46 Q64 40 72 46" stroke="var(--line-solid)" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+        mouth = '<path d="M42 68 Q50 65 58 68" stroke="var(--line-solid)" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+        break;
+      case 'excited':
+        eyesGroup = '<circle class="pupilL" cx="36" cy="46" r="7" fill="var(--line-solid)"/><circle class="pupilR" cx="64" cy="46" r="7" fill="var(--line-solid)"/>';
+        mouth = '<ellipse cx="50" cy="70" rx="7" ry="9" fill="var(--line-solid)"/>';
+        break;
+      case 'surprised':
+        eyesGroup = '<circle cx="36" cy="46" r="9" fill="#fff" stroke="var(--line-solid)" stroke-width="2.5"/><circle class="pupilL" cx="36" cy="46" r="4" fill="var(--line-solid)"/><circle cx="64" cy="46" r="9" fill="#fff" stroke="var(--line-solid)" stroke-width="2.5"/><circle class="pupilR" cx="64" cy="46" r="4" fill="var(--line-solid)"/>';
+        mouth = '<circle cx="50" cy="70" r="5" fill="var(--line-solid)"/>';
+        break;
+      case 'concerned':
+        eyesGroup = '<circle class="pupilL" cx="36" cy="48" r="6" fill="var(--line-solid)"/><circle class="pupilR" cx="64" cy="48" r="6" fill="var(--line-solid)"/><path d="M28 38 L42 42" stroke="var(--line-solid)" stroke-width="3" stroke-linecap="round"/><path d="M72 38 L58 42" stroke="var(--line-solid)" stroke-width="3" stroke-linecap="round"/>';
+        mouth = '<path d="M42 72 Q50 66 58 72" stroke="var(--line-solid)" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+        break;
+      default: // happy
+        eyesGroup = '<circle class="pupilL" cx="36" cy="46" r="6" fill="var(--line-solid)"/><circle class="pupilR" cx="64" cy="46" r="6" fill="var(--line-solid)"/>';
+        mouth = '<path d="M40 66 Q50 76 60 66" stroke="var(--line-solid)" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+    }
+    var acc = '';
+    if(accessory === 'sun'){
+      acc = '<g transform="translate(76,2)"><circle r="9" fill="var(--sunny)" stroke="var(--line-solid)" stroke-width="2"/><g stroke="var(--sunny)" stroke-width="2.5" stroke-linecap="round"><line x1="0" y1="-14" x2="0" y2="-18"/><line x1="10" y1="-10" x2="13" y2="-13"/><line x1="-10" y1="-10" x2="-13" y2="-13"/></g></g>';
+    } else if(accessory === 'moon'){
+      acc = '<g transform="translate(20,0)"><path d="M8 -6 A9 9 0 1 0 8 12 A7 7 0 1 1 8 -6 Z" fill="var(--sunny)" stroke="var(--line-solid)" stroke-width="1.5"/></g><g transform="translate(78,10)" fill="var(--sunny)"><path d="M0 -5 L1.5 -1.5 L5 0 L1.5 1.5 L0 5 L-1.5 1.5 L-5 0 L-1.5 -1.5 Z"/></g>';
+    } else if(accessory === 'magnifier'){
+      acc = '<g transform="translate(66,66)"><circle r="10" fill="none" stroke="var(--line-solid)" stroke-width="3.5"/><line x1="7" y1="7" x2="16" y2="16" stroke="var(--line-solid)" stroke-width="4" stroke-linecap="round"/></g>';
+    } else if(accessory === 'party'){
+      acc = '<g transform="translate(50,-6)"><path d="M-8 8 L0 -10 L8 8 Z" fill="var(--sunny)" stroke="var(--line-solid)" stroke-width="2"/><circle cy="-11" r="3" fill="var(--coral)" stroke="var(--line-solid)" stroke-width="1.5"/></g>';
+    }
+    return '<svg viewBox="-6 -22 112 128" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;overflow:visible;">' + acc + body + blush + eyesGroup + mouth + '</svg>';
+  }
+
+  function paint(id, opts){ var el = document.getElementById(id); if(el) el.innerHTML = ghostSVG(opts); }
+
+  paint('navGhost', {color:'var(--coral)', face:'happy'});
+  paint('heroGhost', {color:'var(--coral)', face:'happy'});
+  paint('ghostFront', {color:'#fff', face:'happy', accessory:'sun'});
+  paint('ghostBack', {color:'var(--plum)', face:'sleepy', accessory:'moon'});
+  paint('ghostProblem', {color:'var(--sunny)', face:'concerned'});
+  paint('ghostSolution', {color:'var(--coral)', face:'excited'});
+  paint('ghostCompetition', {color:'var(--sky)', face:'surprised', accessory:'magnifier'});
+  paint('ghostVision', {color:'var(--plum-soft)', face:'sleepy', accessory:'moon'});
+
+  var buddyMood = 'happy';
+  var buddyColor = 'var(--coral)';
+  function renderBuddy(){ paint('buddy', {color:buddyColor, face:buddyMood}); }
+  renderBuddy();
+
+  /* ---------------- cursor eye tracking ---------------- */
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduced){
+    document.addEventListener('mousemove', function(e){
+      document.querySelectorAll('.pupilL, .pupilR').forEach(function(p){
+        var r = p.getBoundingClientRect();
+        var cx = r.left + r.width/2, cy = r.top + r.height/2;
+        var dx = e.clientX - cx, dy = e.clientY - cy;
+        var dist = Math.min(2.4, Math.hypot(dx,dy)/40);
+        var ang = Math.atan2(dy,dx);
+        p.setAttribute('transform', 'translate(' + (Math.cos(ang)*dist).toFixed(1) + ',' + (Math.sin(ang)*dist).toFixed(1) + ')');
+      });
+    });
+  }
+
+  /* ---------------- section mood observer ---------------- */
+  var sections = document.querySelectorAll('section[data-mood]');
+  if('IntersectionObserver' in window && sections.length){
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          buddyMood = entry.target.getAttribute('data-mood');
+          renderBuddy();
+        }
+      });
+    }, {threshold:0.5});
+    sections.forEach(function(s){ obs.observe(s); });
+  }
+
+  /* ---------------- nav scroll-spy ---------------- */
+  (function(){
+    var navSections = document.querySelectorAll('section[id]');
+    if(!('IntersectionObserver' in window) || !navSections.length) return;
+    var links = document.querySelectorAll('.navlinks a, .mobilenav a');
+    function setActive(id){
+      links.forEach(function(a){
+        a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+      });
+    }
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){ setActive(entry.target.id); }
+      });
+    }, {rootMargin:'-40% 0px -50% 0px', threshold:0});
+    navSections.forEach(function(s){ spy.observe(s); });
+  })();
+
+  /* ---------------- theme toggle ---------------- */
+  (function(){
+    var btn = document.getElementById('themeToggle');
+    var label = document.getElementById('toggleLabel');
+    btn.addEventListener('click', function(){
+      var isNight = document.documentElement.classList.toggle('night');
+      label.textContent = isNight ? 'Night' : 'Day';
+      btn.setAttribute('aria-pressed', isNight);
+      buddyColor = isNight ? 'var(--plum-soft)' : 'var(--coral)';
+      buddyMood = isNight ? 'sleepy' : 'happy';
+      renderBuddy();
+    });
+  })();
+
+  /* ---------------- flip card ---------------- */
+  document.querySelectorAll('#flipCard').forEach(function(card){
+    card.addEventListener('click', function(){ card.classList.toggle('flipped'); });
+  });
+
+  /* ---------------- ticker ---------------- */
+  (function(){
+    var spans = document.querySelectorAll('.ticker span');
+    var i = 0;
+    if(!reduced && spans.length > 1){
+      setInterval(function(){
+        spans[i].classList.remove('active');
+        i = (i+1) % spans.length;
+        spans[i].classList.add('active');
+      }, 3600);
+    }
+  })();
+
+  /* ---------------- mobile nav ---------------- */
+  (function(){
+    var ham = document.getElementById('hamburger');
+    var nav = document.getElementById('mobileNav');
+    ham.addEventListener('click', function(){ nav.classList.toggle('open'); });
+    nav.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ nav.classList.remove('open'); }); });
+  })();
+
+  /* ---------------- count-up numbers ---------------- */
+  (function(){
+    var els = document.querySelectorAll('.count-up');
+    if(!els.length) return;
+    function animate(el){
+      var target = parseFloat(el.getAttribute('data-target'));
+      var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
+      var suffix = el.getAttribute('data-suffix') || '';
+      if(reduced){ el.textContent = target.toFixed(decimals) + suffix; return; }
+      var start = null, duration = 1100;
+      function step(ts){
+        if(!start) start = ts;
+        var p = Math.min(1, (ts-start)/duration);
+        var eased = 1 - Math.pow(1-p, 3);
+        el.textContent = (target*eased).toFixed(decimals) + suffix;
+        if(p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    if('IntersectionObserver' in window){
+      var cobs = new IntersectionObserver(function(entries, o){
+        entries.forEach(function(entry){
+          if(entry.isIntersecting){ animate(entry.target); o.unobserve(entry.target); }
+        });
+      }, {threshold:0.6});
+      els.forEach(function(el){ cobs.observe(el); });
+    } else { els.forEach(animate); }
+  })();
+
+  /* ---------------- confetti ---------------- */
+  function confettiBurst(x, y){
+    if(reduced) return;
+    var colors = ['#FF6B6B','#FFC93C','#57BFE6','#6FD9A6','#F3ECFF'];
+    for(var i=0; i<28; i++){
+      var el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left = x+'px'; el.style.top = y+'px';
+      el.style.background = colors[i % colors.length];
+      var angle = Math.random()*Math.PI*2;
+      var dist = 80 + Math.random()*140;
+      var dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist - 40;
+      el.style.setProperty('--dx', dx+'px');
+      el.style.setProperty('--dy', dy+'px');
+      el.style.setProperty('--rot', (Math.random()*540-270)+'deg');
+      el.style.animation = 'confettifall ' + (0.9+Math.random()*0.5) + 's ease-out forwards';
+      document.body.appendChild(el);
+      (function(node){ setTimeout(function(){ node.remove(); }, 1600); })(el);
+    }
+  }
+  var askFig = document.getElementById('askFigure');
+  if(askFig){
+    askFig.addEventListener('click', function(e){
+      confettiBurst(e.clientX, e.clientY);
+    });
+  }
+
+  /* ---------------- buddy quips ---------------- */
+  var quips = [
+    "Beds are hard, ok?",
+    "Snap. Zip. Done.",
+    "Two sides, zero regrets.",
+    "Corners fear me.",
+    "I timed it. 30 seconds.",
+    "Ask me about the ask 👉"
+  ];
+  var quipIndex = 0;
+  var buddy = document.getElementById('buddy');
+  var bubble = document.getElementById('buddyBubble');
+  var bubbleTimer = null;
+  buddy.addEventListener('click', function(){
+    bubble.textContent = quips[quipIndex % quips.length];
+    quipIndex++;
+    bubble.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function(){ bubble.classList.remove('show'); }, 2200);
+  });
+  setTimeout(function(){
+    if(quipIndex === 0){
+      bubble.textContent = "psst — click me";
+      bubble.classList.add('show');
+      bubbleTimer = setTimeout(function(){ bubble.classList.remove('show'); }, 3000);
+    }
+  }, 1800);
+</script>
+</body>
+</html>
